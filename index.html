@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُغَامَرَةُ صَيَّادِ الجُذُور</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            direction: rtl;
+        }
+
+        body {
+            font-family: 'Arial', 'Droid Arabic Kufi', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .game-wrapper {
+            background: white;
+            border-radius: 30px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .game-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .game-subtitle {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .game-content {
+            padding: 30px;
+            min-height: 500px;
+            text-align: center;
+        }
+
+        /* Welcome Screen */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .welcome-screen {
+            text-align: center;
+        }
+
+        .welcome-emoji {
+            font-size: 100px;
+            margin-bottom: 20px;
+            animation: bounce 1.5s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-25px); }
+        }
+
+        .welcome-title {
+            font-size: 42px;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .welcome-text {
+            font-size: 24px;
+            color: #555;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            font-size: 26px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 10px;
+        }
+
+        .btn-play:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-bottom: 25px;
+        }
+
+        .progress-text {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.4s ease;
+        }
+
+        /* Level Type 1: Find the Root */
+        .level-type-1 {
+            text-align: center;
+        }
+
+        .target-word {
+            font-size: 48px;
+            color: #333;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            font-weight: bold;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .instruction {
+            font-size: 22px;
+            color: #555;
+            margin-bottom: 20px;
+        }
+
+        .roots-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .root-stone {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            transition: all 0.2s;
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+            user-select: none;
+        }
+
+        .root-stone:hover {
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .root-stone.dragging {
+            opacity: 0.7;
+            cursor: grabbing;
+        }
+
+        .root-stone.correct {
+            animation: correctGlow 0.6s ease;
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            border-color: #10b981;
+        }
+
+        @keyframes correctGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 0 20px 10px rgba(16, 185, 129, 0.2); }
+        }
+
+        /* Level Type 2: Build the Word */
+        .level-type-2 {
+            text-align: center;
+        }
+
+        .root-display {
+            font-size: 36px;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        .words-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .word-bubble {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            border: none;
+            border-radius: 20px;
+            padding: 15px 25px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .word-bubble:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .word-bubble.correct {
+            animation: wordCorrect 0.6s ease;
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            color: white;
+        }
+
+        @keyframes wordCorrect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Level Type 3: Word Factory */
+        .level-type-3 {
+            text-align: center;
+        }
+
+        .factory-instruction {
+            font-size: 20px;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .assembly-area {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .word-part {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-size: 24px;
+            cursor: grab;
+            font-weight: bold;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .word-part:hover {
+            transform: scale(1.05);
+        }
+
+        .word-part.dragging {
+            opacity: 0.7;
+            cursor: grabbing;
+        }
+
+        /* Feedback */
+        .feedback {
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+            margin-top: 25px;
+        }
+
+        .feedback-text {
+            animation: fadeInOut 1.5s ease forwards;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            font-size: 35px;
+            animation: fall 2s ease-in forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: none;
+        }
+
+        .btn-next.show {
+            display: inline-block;
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        /* End Screen */
+        .end-screen {
+            text-align: center;
+        }
+
+        .end-emoji {
+            font-size: 120px;
+            margin-bottom: 20px;
+            animation: bounce 1.5s ease infinite;
+        }
+
+        .end-title {
+            font-size: 44px;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .score-display {
+            font-size: 32px;
+            color: #764ba2;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 24px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(245, 87, 108, 0.4);
+        }
+
+        /* Stars */
+        .stars {
+            font-size: 32px;
+            margin: 15px 0;
+        }
+
+        @media (max-width: 600px) {
+            .game-content {
+                padding: 20px;
+                min-height: 400px;
+            }
+
+            .game-title {
+                font-size: 28px;
+            }
+
+            .target-word {
+                font-size: 36px;
+                min-height: 70px;
+            }
+
+            .instruction {
+                font-size: 18px;
+            }
+
+            .root-stone {
+                font-size: 28px;
+                min-height: 70px;
+            }
+
+            .word-bubble {
+                font-size: 20px;
+                padding: 12px 20px;
+            }
+
+            .btn-play, .btn-restart, .btn-next {
+                font-size: 20px;
+                padding: 12px 30px;
+            }
+
+            .end-emoji {
+                font-size: 100px;
+            }
+
+            .end-title {
+                font-size: 36px;
+            }
+
+            .score-display {
+                font-size: 26px;
+            }
+        }
+
+        .therapist-credit {
+            font-size: 16px;
+            color: #999;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="game-header">
+            <div class="game-title">🌟 مُغَامَرَةُ صَيَّادِ الجُذُور 🌟</div>
+            <div class="game-subtitle">تَعَلَّمْ جُذُورَ الكَلِمَاتِ الْعَرَبِيَّةِ بِطَرِيقَةٍ مُرِحَةٍ!</div>
+        </div>
+
+        <div class="game-content">
+            <!-- Welcome Screen -->
+            <div class="screen active" id="welcomeScreen">
+                <div class="welcome-emoji">🎮</div>
+                <div class="welcome-title">مُرَحَّبًا بِكَ!</div>
+                <p class="welcome-text">أَنْتَ صَيَّادُ جُذُورٍ مِحْتَرِفٌ!</p>
+                <p class="welcome-text">سَتَجِدُ الجُذُورَ وَتَبْنِي الكَلِمَاتِ فِي مُغَامَرَةٍ شَيِّقَةٍ.</p>
+                <button class="btn-play" onclick="startGame()">ابْدَأْ اللُّعْبَةَ! 🚀</button>
+                <div class="therapist-credit">إِعْدَادُ: آيَةُ أَبُو رَبِيعٍ</div>
+            </div>
+
+            <!-- Game Screen -->
+            <div class="screen" id="gameScreen">
+                <div class="progress-container">
+                    <div class="progress-text" id="levelText">المَرْحَلَةُ 1 مِنْ 15</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 6.67%"></div>
+                    </div>
+                </div>
+
+                <!-- Type 1: Find Root -->
+                <div id="level-type-1" class="level-type-1" style="display: none;">
+                    <div class="instruction">🔍 جِدْ الجَذْرَ الصَّحِيحَ!</div>
+                    <div class="target-word" id="targetWord"></div>
+                    <div class="roots-container" id="rootsContainer"></div>
+                    <div class="feedback" id="feedback"></div>
+                </div>
+
+                <!-- Type 2: Build Word -->
+                <div id="level-type-2" class="level-type-2" style="display: none;">
+                    <div class="instruction">📝 الجَذْرُ:</div>
+                    <div class="root-display" id="rootDisplay"></div>
+                    <div class="instruction">✨ اخْتَرِ الكَلِمَاتِ الصَّحِيحَةَ:</div>
+                    <div class="words-container" id="wordsContainer"></div>
+                    <div class="feedback" id="feedback"></div>
+                </div>
+
+                <!-- Type 3: Assembly -->
+                <div id="level-type-3" class="level-type-3" style="display: none;">
+                    <div class="factory-instruction">🏭 اِبْنِ الكَلِمَةَ الصَّحِيحَةَ!</div>
+                    <div class="root-display" id="targetRoot"></div>
+                    <div class="assembly-area" id="assemblyArea"></div>
+                    <div id="partsContainer" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px;"></div>
+                    <div class="feedback" id="feedback"></div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-next" id="nextBtn" onclick="nextLevel()">التَّالِي ➜</button>
+                </div>
+            </div>
+
+            <!-- End Screen -->
+            <div class="screen" id="endScreen">
+                <div class="end-emoji">🏆</div>
+                <div class="end-title">مَبْرُوكٌ!</div>
+                <div class="stars">⭐✨🌟⭐✨🌟</div>
+                <div class="score-display" id="finalScore">لَقَدْ أَنْهَيْتَ جَمِيعَ المَرَاحِلِ!</div>
+                <p class="welcome-text">أَنْتَ الآنَ صَيَّادُ جُذُورٍ مُحْتَرِفٌ!</p>
+                <button class="btn-restart" onclick="restartGame()">ابْدَأْ مِنْ جَدِيدٍ 🔄</button>
+                <div class="therapist-credit">إِعْدَادُ: آيَةُ أَبُو رَبِيعٍ</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const levels = [
+            // Level 1-5: Find the Root (Type 1)
+            {
+                type: 1,
+                word: "مَكْتَبَةٌ",
+                correctRoot: "ك ت ب",
+                roots: ["ك ت ب", "ل ع ب", "د ر س"]
+            },
+            {
+                type: 1,
+                word: "كَاتِبٌ",
+                correctRoot: "ك ت ب",
+                roots: ["ق ر أ", "ك ت ب", "ش ر ب"]
+            },
+            {
+                type: 1,
+                word: "لَاعِبٌ",
+                correctRoot: "ل ع ب",
+                roots: ["ل ع ب", "ذ ه ب", "د ر س"]
+            },
+            {
+                type: 1,
+                word: "مَلْعَبٌ",
+                correctRoot: "ل ع ب",
+                roots: ["ك ت ب", "ل ع ب", "ج ل س"]
+            },
+            {
+                type: 1,
+                word: "دَرْسٌ",
+                correctRoot: "د ر س",
+                roots: ["ق ر أ", "د ر س", "ش ر ب"]
+            },
+            // Level 6-10: Build Words (Type 2)
+            {
+                type: 2,
+                root: "ك ت ب",
+                words: ["كِتَابٌ", "كَاتِبٌ", "مَكْتَبٌ"],
+                distractors: ["مَلْعَبٌ", "دَرْسٌ"]
+            },
+            {
+                type: 2,
+                root: "ل ع ب",
+                words: ["لَاعِبٌ", "مَلْعَبٌ", "لِعَبَةٌ"],
+                distractors: ["مُدَرِّسٌ", "شَرَابٌ"]
+            },
+            {
+                type: 2,
+                root: "د ر س",
+                words: ["دَرْسٌ", "مُدَرِّسٌ", "مَدْرَسَةٌ"],
+                distractors: ["قَارِئٌ", "كِتَابٌ"]
+            },
+            {
+                type: 2,
+                root: "ق ر أ",
+                words: ["قَارِئٌ", "قُرْآنٌ", "قِرَاءَةٌ"],
+                distractors: ["شَرَابٌ", "لَاعِبٌ"]
+            },
+            {
+                type: 2,
+                root: "ش ر ب",
+                words: ["شَرَابٌ", "مَشْرَبٌ", "شَارِبٌ"],
+                distractors: ["مَدْرَسَةٌ", "لِعَبَةٌ"]
+            },
+            // Level 11-15: Mixed Types (Type 1, 2, 3)
+            {
+                type: 1,
+                word: "ذَاهِبٌ",
+                correctRoot: "ذ ه ب",
+                roots: ["ق ر أ", "ذ ه ب", "ج ل س"]
+            },
+            {
+                type: 2,
+                root: "ج ل س",
+                words: ["جَالِسٌ", "مَجْلِسٌ", "جِلْسَةٌ"],
+                distractors: ["شَارِبٌ", "مُدَرِّسٌ"]
+            },
+            {
+                type: 1,
+                word: "قِرَاءَةٌ",
+                correctRoot: "ق ر أ",
+                roots: ["د ر س", "ق ر أ", "ش ر ب"]
+            },
+            {
+                type: 2,
+                root: "ذ ه ب",
+                words: ["ذَاهِبٌ", "مَذْهَبٌ", "ذِهَابٌ"],
+                distractors: ["جَالِسٌ", "قَارِئٌ"]
+            },
+            {
+                type: 1,
+                word: "مُدَرِّسٌ",
+                correctRoot: "د ر س",
+                roots: ["ك ت ب", "د ر س", "ق ر أ"]
+            }
+        ];
+
+        let currentLevel = 0;
+        let score = 0;
+        let isAnswered = false;
+        let correctCount = 0;
+
+        function startGame() {
+            document.getElementById('welcomeScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            loadLevel();
+        }
+
+        function loadLevel() {
+            isAnswered = false;
+            correctCount = 0;
+            document.getElementById('nextBtn').classList.remove('show');
+            
+            const level = levels[currentLevel];
+            const progress = ((currentLevel + 1) / levels.length) * 100;
+            document.getElementById('levelText').textContent = `المَرْحَلَةُ ${currentLevel + 1} مِنْ ${levels.length}`;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            if (level.type === 1) {
+                loadType1(level);
+            } else if (level.type === 2) {
+                loadType2(level);
+            }
+        }
+
+        function loadType1(level) {
+            document.getElementById('level-type-1').style.display = 'block';
+            document.getElementById('level-type-2').style.display = 'none';
+            document.getElementById('level-type-3').style.display = 'none';
+
+            document.getElementById('targetWord').textContent = level.word;
+            document.getElementById('feedback').innerHTML = '';
+
+            const rootsContainer = document.getElementById('rootsContainer');
+            rootsContainer.innerHTML = '';
+
+            const shuffled = [...level.roots].sort(() => Math.random() - 0.5);
+            shuffled.forEach(root => {
+                const stone = document.createElement('div');
+                stone.className = 'root-stone';
+                stone.textContent = root;
+                stone.draggable = true;
+                stone.ondragstart = (e) => dragStart(e, root, level.correctRoot);
+                stone.ondragend = (e) => dragEnd(e);
+                rootsContainer.appendChild(stone);
+            });
+
+            document.getElementById('targetWord').ondrop = (e) => drop(e, level.correctRoot);
+            document.getElementById('targetWord').ondragover = (e) => dragover(e);
+        }
+
+        function loadType2(level) {
+            document.getElementById('level-type-1').style.display = 'none';
+            document.getElementById('level-type-2').style.display = 'block';
+            document.getElementById('level-type-3').style.display = 'none';
+
+            document.getElementById('rootDisplay').textContent = level.root;
+            document.getElementById('feedback').innerHTML = '';
+
+            const allWords = [...level.words, ...level.distractors].sort(() => Math.random() - 0.5);
+            const wordsContainer = document.getElementById('wordsContainer');
+            wordsContainer.innerHTML = '';
+
+            allWords.forEach(word => {
+                const bubble = document.createElement('button');
+                bubble.className = 'word-bubble';
+                bubble.textContent = word;
+                bubble.onclick = () => selectWord(word, level.words.includes(word));
+                wordsContainer.appendChild(bubble);
+            });
+        }
+
+        function dragStart(e, root, correctRoot) {
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('root', root);
+            e.dataTransfer.setData('correct', correctRoot);
+            e.target.classList.add('dragging');
+        }
+
+        function dragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function dragover(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+        }
+
+        function drop(e, correctRoot) {
+            e.preventDefault();
+            const root = e.dataTransfer.getData('root');
+            handleAnswer(root === correctRoot);
+        }
+
+        function selectWord(word, isCorrect) {
+            if (isAnswered) return;
+            handleAnswer(isCorrect);
+        }
+
+        function handleAnswer(isCorrect) {
+            isAnswered = true;
+            const feedbackEl = document.getElementById('feedback');
+
+            if (isCorrect) {
+                const messages = ['أَحْسَنْتَ! 🌟', 'مُمْتَاز! ✨', 'أَنْتَ بَطَلُ الجُذُور! 👑'];
+                const msg = messages[Math.floor(Math.random() * messages.length)];
+                feedbackEl.innerHTML = `<div class="feedback-text" style="color: #10b981; font-size: 48px;">${msg}</div>`;
+                
+                score += 10;
+                createConfetti();
+
+                document.querySelectorAll('.root-stone, .word-bubble').forEach(el => {
+                    if (el.textContent.trim() === (levels[currentLevel].root || levels[currentLevel].correctRoot)) {
+                        el.classList.add('correct');
+                    }
+                });
+            } else {
+                const messages = ['حَاوِلْ مَرَّةً أُخْرَى 👀', 'فَكِّرْ قَلِيلًا 💭'];
+                const msg = messages[Math.floor(Math.random() * messages.length)];
+                feedbackEl.innerHTML = `<div class="feedback-text" style="color: #ef4444; font-size: 48px;">${msg}</div>`;
+            }
+
+            setTimeout(() => {
+                document.getElementById('nextBtn').classList.add('show');
+            }, 1000);
+        }
+
+        function createConfetti() {
+            const emojis = ['⭐', '✨', '🌟', '💫', '🎉'];
+            for (let i = 0; i < 15; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = '50%';
+                confetti.style.animationDelay = Math.random() * 0.3 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 2000);
+            }
+        }
+
+        function nextLevel() {
+            if (currentLevel < levels.length - 1) {
+                currentLevel++;
+                loadLevel();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('endScreen').classList.add('active');
+            document.getElementById('finalScore').textContent = `حَصَلْتَ عَلَى ${score} نُقْطَةٍ! 🎊`;
+        }
+
+        function restartGame() {
+            currentLevel = 0;
+            score = 0;
+            document.getElementById('endScreen').classList.remove('active');
+            document.getElementById('welcomeScreen').classList.add('active');
+        }
+
+        window.addEventListener('load', () => {
+            document.getElementById('welcomeScreen').classList.add('active');
+        });
+    </script>
+</body>
+</html>
